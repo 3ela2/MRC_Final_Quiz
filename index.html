@@ -25,7 +25,7 @@ h1{font-size:1.35rem;margin:8px 0 4px}.sub{color:var(--mut);margin:0 0 16px;font
 <body>
 <main>
 <h1>🤖 Wrestling Rules Quiz</h1>
-<p class="sub">MRC Egypt 2026 · Wrestling 1KG · 23 video questions · one answer each</p>
+<p class="sub">MRC Egypt 2026 · Wrestling 1KG · 21 video questions · one answer each</p>
 <div id="locked" class="card locked hide">Quiz will be available at 8 PM</div>
 <div id="quiz" class="hide">
 <div class="card">
@@ -88,14 +88,14 @@ function renderQuestions(items){
 async function loadQuiz(){
   if(ENDPOINT.indexOf("http")!==0){$("err").textContent="This quiz is not connected yet. Please tell the organiser.";return}
   $("err").textContent="Loading questions…";
-  try{var r=await fetch(ENDPOINT);var data=await r.json();if(!data||!data.ok||!Array.isArray(data.questions)){$("err").textContent="Could not load quiz questions.";return}$("err").textContent="";renderQuestions(data.questions);$("go").disabled=false}catch(e){$("err").textContent="Could not reach the server. Check your connection and try again."}
+  try{var r=await fetch(ENDPOINT);var data=await r.json();if(!data||!data.ok||!Array.isArray(data.questions)){$("err").textContent="Could not load quiz questions.";return}$("err").textContent="";renderQuestions(data.questions.slice(0,21));$("go").disabled=false}catch(e){$("err").textContent="Could not reach the server. Check your connection and try again."}
 }
 function review(answers,why){
   Q.forEach(function(x,i){var correctIdx=Array.isArray(answers)?answers[i]:undefined;var reason=Array.isArray(why)?(why[i]||""):"";document.querySelectorAll('input[name="q'+i+'"]').forEach(function(r){r.disabled=true;var j=+r.value,l=r.parentNode;if(j===correctIdx)l.classList.add("ok");else if(j===sel[i])l.classList.add("bad")});var w=$("w"+i),ansLabel=x.o[correctIdx]!==undefined?x.o[correctIdx]:"Unavailable";w.textContent="Answer: "+ansLabel+(reason?". "+reason:"");w.classList.remove("hide");setClip(i,"answer")});
 }
 $("go").onclick=async function(){
   if(!checkRelease())return;if(done||busy||!Q.length)return;var name=$("nm").value.trim(),phone=$("ph").value.trim(),digits=phone.replace(/\D/g,"");if(!name)return fail("Please enter your name.");if(digits.length<10||digits.length>15)return fail("Please enter a valid phone number.");var miss=Q.length-sel.filter(function(v){return v!==undefined}).length;if(miss&&!confirm(miss+" question(s) unanswered. Submit anyway?"))return;busy=true;$("go").disabled=true;$("err").textContent="Submitting…";
-  try{var r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({name:name,phone:phone,answers:Q.map(function(_,i){return sel[i]===undefined?-1:sel[i]})})});var res=await r.json();if(!res||!res.ok){busy=false;$("go").disabled=false;if(res&&res.error==="duplicate")return fail("This phone number has already submitted the quiz.");if(res&&res.error==="invalid")return fail("Please check your name and phone number.");return fail("Something went wrong. Please try again.")}done=true;$("err").textContent="";review(res.answers,res.why);$("sc").textContent="Score: "+res.score+" / "+res.total;$("st").textContent="Thank you. Your result was recorded. Each question now shows the ruling clip.";$("res").classList.remove("hide");window.scrollTo({top:$("res").offsetTop-12,behavior:"smooth"})}catch(e){return fail("Could not reach the server. Check your connection and try again.")}
+  try{var r=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({name:name,phone:phone,answers:Q.map(function(_,i){return sel[i]===undefined?-1:sel[i]})})});var res=await r.json();if(!res||!res.ok){busy=false;$("go").disabled=false;if(res&&res.error==="duplicate")return fail("This phone number has already submitted the quiz.");if(res&&res.error==="invalid")return fail("Please check your name and phone number.");return fail("Something went wrong. Please try again.")  }done=true;$("err").textContent="";review(res.answers,res.why);$("sc").textContent="Score: "+res.score+" / "+Q.length;$("st").textContent="Thank you. Your result was recorded. Each question now shows the ruling clip.";$("res").classList.remove("hide");window.scrollTo({top:$("res").offsetTop-12,behavior:"smooth"})}catch(e){return fail("Could not reach the server. Check your connection and try again.")}
 };
 var started=false;
 function startIfReady(){if(checkRelease()&&!started){started=true;loadQuiz()}}
